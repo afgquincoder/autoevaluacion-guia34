@@ -4,15 +4,41 @@ const CLAVE = new URLSearchParams(location.search).get('k') || '';
 const COLORES = ['#f6d3e5', '#e48bb9', '#b8327c', '#6b1a58'];
 
 /* Sin cookies (credentials: 'omit'): así no importa cuántas cuentas de Google tenga abiertas el navegador. */
+/* Las consultas periódicas (estado, resultados) no se reintentan: se repiten solas en unos segundos.
+   Lo demás (abrir la página, votar, acciones del tablero) se reintenta hasta 3 veces si falla la señal
+   o Google responde con un error pasajero. Todas son seguras de repetir. */
 function api(accion, datos) {
-  return fetch(window.API_PRUEBA || API_URL, {
-    method: 'POST',
-    credentials: 'omit',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ k: CLAVE, accion: accion, datos: datos || {} })
-  })
-    .then(r => r.json())
-    .then(j => { if (j.error) throw new Error(j.error); return j.r; });
+  const periodica = accion === 'estado' || accion === 'resultados';
+  const maxIntentos = periodica ? 1 : 4;
+  const limite = periodica ? 20000 : 60000;
+  const cuerpo = JSON.stringify({ k: CLAVE, accion: accion, datos: datos || {} });
+  function intento(i) {
+    const ctl = window.AbortController ? new AbortController() : null;
+    const reloj = ctl ? setTimeout(() => ctl.abort(), limite) : null;
+    return fetch(window.API_PRUEBA || API_URL, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: cuerpo,
+      signal: ctl ? ctl.signal : undefined
+    })
+      .then(r => r.json())
+      .then(j => {
+        clearTimeout(reloj);
+        if (j.error) {
+          const e = new Error(j.error);
+          e.definitivo = !/ocupado|Lock|too many|demasiad|Service|timed out/i.test(j.error);
+          throw e;
+        }
+        return j.r;
+      })
+      .catch(e => {
+        clearTimeout(reloj);
+        if (e.definitivo || i + 1 >= maxIntentos) throw e;
+        return new Promise(r => setTimeout(r, 1200 * (i + 1) + Math.random() * 800)).then(() => intento(i + 1));
+      });
+  }
+  return intento(0);
 }
 
 function esc(s) {
