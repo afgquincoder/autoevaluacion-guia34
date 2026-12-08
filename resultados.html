@@ -29,12 +29,17 @@ h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
 <div class="wrap" id="app"><div class="carga">Cargando resultados…</div></div>
 
 <style>
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi .nivel{display:inline-block;margin-top:6px;font-size:13px;padding:2px 10px;border-radius:99px;color:#fff;background:var(--c)}
-.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.solo .areas{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1100px){.areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.areas{grid-template-columns:minmax(0,1fr)}}
 .area{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;border-top:6px solid var(--c)}
 .area h3{margin:0 0 8px;font-size:17px;line-height:1.25}
 .prog{height:10px;background:var(--vacio);border-radius:99px;overflow:hidden;margin:8px 0}
@@ -80,6 +85,7 @@ h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
   api('inicio').then(info => {
     if (!verificarRol(info, 'resultados')) return;
     D = info;
+    document.body.classList.toggle('solo', !!D.area);
     D.componentes.forEach(c => { POR_N[c.n] = c; });
     $('sub').textContent = D.institucion + ' · ' + (D.area ? D.nombreArea : 'Consolidado de todas las gestiones');
     document.title = 'Resultados · ' + (D.area ? D.nombreArea : 'Consolidado');
