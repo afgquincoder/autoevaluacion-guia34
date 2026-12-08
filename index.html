@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoevaluación institucional · Guía 34</title>
+</head>
+<body style="font:18px/1.5 system-ui,sans-serif;padding:40px;color:#6d6069;text-align:center">
+<p id="msg">Abriendo…</p>
+<script src="comun.js"></script>
+<script>
+  if (!CLAVE) document.getElementById('msg').textContent = 'Este enlace está incompleto. Pida el enlace correcto al coordinador.';
+  else api('inicio').then(info => location.replace(enlace(info.rol + '.html', CLAVE))).catch(e => pantallaError(e.message));
+</script>
+</body>
+</html>

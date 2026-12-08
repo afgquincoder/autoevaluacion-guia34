@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados · Autoevaluación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Resultados en vivo: tablero de lectura, mismo sistema visual que el tablero (escala magenta 1→4, áreas en tonos neutros). */
+:root{--bg:#fbf9fa;--card:#fff;--ink:#231a21;--mute:#6d6069;--line:#e6dde3;--brand:#8a1d63;--vacio:#ece6ea;
+  --n1:#f6d3e5;--n2:#e48bb9;--n3:#b8327c;--n4:#6b1a58;--a1:#4f6d8f;--a2:#3f8a7e;--a3:#b0843a;--a4:#7a6a9e;--ok:#1f7a4d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.top{background:var(--brand);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px;line-height:1.2;flex:1}
+.top h1 small{display:block;font-weight:400;opacity:.85;font-size:15px}
+.vivo{font-size:14px;background:rgba(255,255,255,.15);padding:6px 12px;border-radius:99px;white-space:nowrap}
+.vivo::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#7be3a8;margin-right:8px;animation:lat 2s infinite}
+@keyframes lat{50%{opacity:.3}}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 60px}
+h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
+.carga{padding:80px 20px;text-align:center;color:var(--mute);font-size:18px}
+</style>
+</head>
+<body>
+<div class="top"><h1 id="tit">Resultados de la autoevaluación<small id="sub"></small></h1><span class="vivo" id="hora">En vivo</span></div>
+<div class="wrap" id="app"><div class="carga">Cargando resultados…</div></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi .nivel{display:inline-block;margin-top:6px;font-size:13px;padding:2px 10px;border-radius:99px;color:#fff;background:var(--c)}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.area{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;border-top:6px solid var(--c)}
+.area h3{margin:0 0 8px;font-size:17px;line-height:1.25}
+.prog{height:10px;background:var(--vacio);border-radius:99px;overflow:hidden;margin:8px 0}
+.prog div{height:100%;background:var(--c);border-radius:99px;transition:width .4s}
+.area .fila{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
+.area .fila b{color:var(--ink)}
+.ahora{margin-top:12px;padding:10px 12px;background:#f7f2f5;border-radius:10px;font-size:14px}
+.ahora b{display:block;font-size:14px}
+.mini{display:flex;gap:4px;margin-top:6px}
+.mini span{flex:1;text-align:center;border-radius:6px;padding:2px 0;font-size:13px;font-weight:700;background:var(--c);color:#fff}
+.mini span[data-v="1"]{color:#5a1240}
+.abierto{color:var(--ok);font-weight:700}
+</style>
+<style>
+.tabla{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:15px}
+.tabla th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:#fcf9fb}
+.tabla td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tabla tr:last-child td{border-bottom:0}
+.tabla td.num{text-align:right;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--c);color:#fff;white-space:nowrap}
+.chip[data-v="1"]{color:#5a1240}
+.pend{color:var(--mute);font-size:13px}
+.dist{display:flex;height:14px;border-radius:4px;overflow:hidden;min-width:90px;background:var(--vacio)}
+.dist i{display:block;height:100%}
+.grupo td{background:#f7f2f5;font-weight:700;font-size:14px}
+.nota{color:var(--mute);font-size:14px;margin-top:10px}
+@media(max-width:700px){.tabla .opc{display:none}.tabla{font-size:14px}.tabla td,.tabla th{padding:8px}}
+</style>
+
+<script src="comun.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const COL = ['var(--n1)', 'var(--n2)', 'var(--n3)', 'var(--n4)'];
+  const ACOL = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'var(--a4)'];
+  let D = null, POR_N = {};
+
+  const prom = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const nivelDe = p => p == null ? null : Math.min(4, Math.max(1, Math.round(p)));
+  const fmt = p => p == null ? '–' : p.toFixed(2).replace('.', ',');
+  const chip = v => v ? `<span class="chip" data-v="${v}" style="--c:${COL[v - 1]}">${v} · ${esc(D.niveles[v - 1])}</span>` : '<span class="pend">Pendiente</span>';
+
+  api('inicio').then(info => {
+    if (!verificarRol(info, 'resultados')) return;
+    D = info;
+    D.componentes.forEach(c => { POR_N[c.n] = c; });
+    $('sub').textContent = D.institucion + ' · ' + (D.area ? D.nombreArea : 'Consolidado de todas las gestiones');
+    document.title = 'Resultados · ' + (D.area ? D.nombreArea : 'Consolidado');
+    cargar();
+    setInterval(() => { if (!document.hidden) cargar(); }, 5000);
+  }).catch(e => pantallaError(e.message));
+
+  let cargando = false;
+  function cargar() {
+    if (cargando) return; cargando = true;
+    api('resultados').then(r => { cargando = false; pintar(r); }).catch(() => { cargando = false; $('hora').textContent = 'Sin conexión, reintentando…'; });
+  }
+
+  function pintar(r) {
+    const filas = r.filas.map(f => Object.assign({}, f, POR_N[f.n]));
+    const areas = [...new Set(filas.map(f => f.area))];
+    const vals = filas.filter(f => f.valor).map(f => f.valor);
+    const pGen = prom(vals);
+    $('hora').textContent = 'En vivo · ' + new Date(r.hora).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    let html = `<div class="kpis">
+      <div class="kpi"><b>${vals.length}<span style="font-size:.5em;color:var(--mute)"> / ${filas.length}</span></b><span>componentes acordados</span></div>
+      <div class="kpi"><b>${fmt(pGen)}</b><span>valoración promedio (1 a 4)</span>${pGen ? `<br><span class="nivel" style="--c:${COL[nivelDe(pGen) - 1]};${nivelDe(pGen) === 1 ? 'color:#5a1240' : ''}">${esc(D.niveles[nivelDe(pGen) - 1])}</span>` : ''}</div>
+      ${[1, 2, 3, 4].map(v => `<div class="kpi"><b>${vals.filter(x => x === v).length}</b><span>en ${v} · ${esc(D.niveles[v - 1])}</span></div>`).join('')}
+    </div>`;
+
+    html += `<h2>${D.area ? 'Avance de la gestión' : 'Avance por gestión'}</h2><div class="areas">` + areas.map(a => {
+      const ai = D.areas.indexOf(a) + 1;
+      const fa = filas.filter(f => f.area === a), hechos = fa.filter(f => f.valor);
+      const pa = prom(hechos.map(f => f.valor));
+      const vivo = r.enVivo.find(x => x.area === ai);
+      const act = vivo && vivo.activo ? POR_N[vivo.activo] : null;
+      const tot = vivo ? vivo.cuenta.reduce((x, y) => x + y, 0) : 0;
+      return `<div class="area" style="--c:${ACOL[ai - 1]}">
+        <h3>${esc(a)}</h3>
+        <div class="prog"><div style="width:${hechos.length / fa.length * 100}%"></div></div>
+        <div class="fila"><span>Acordados</span><b>${hechos.length} de ${fa.length}</b></div>
+        <div class="fila"><span>Promedio</span><b>${fmt(pa)}</b></div>
+        <div class="ahora">${act ? `<b>${vivo.abierto ? '<span class="abierto">● Votando ahora</span>' : 'Conciliando'}: ${act.n}. ${esc(act.nombre)}</b>
+          ${tot} respuesta${tot === 1 ? '' : 's'}<div class="mini">${vivo.cuenta.map((c, i) => `<span data-v="${i + 1}" style="--c:${COL[i]}" title="${esc(D.niveles[i])}">${c}</span>`).join('')}</div>` : 'Sin votación en curso'}</div>
+      </div>`;
+    }).join('') + '</div>';
+
+    // Por proceso
+    html += `<h2>Valoración por proceso</h2><table class="tabla"><thead><tr><th>Proceso</th>${D.area ? '' : '<th class="opc">Gestión</th>'}<th class="num">Acordados</th><th class="num">Promedio</th><th>Nivel</th></tr></thead><tbody>`;
+    const procesos = [...new Set(filas.map(f => f.proceso))];
+    procesos.forEach(p => {
+      const fp = filas.filter(f => f.proceso === p), vp = fp.filter(f => f.valor).map(f => f.valor), pp = prom(vp);
+      html += `<tr><td>${esc(p)}</td>${D.area ? '' : `<td class="opc">${esc(fp[0].area.replace('Gestión ', ''))}</td>`}<td class="num">${vp.length}/${fp.length}</td><td class="num">${fmt(pp)}</td><td>${pp ? chip(nivelDe(pp)) : '<span class="pend">Pendiente</span>'}</td></tr>`;
+    });
+    html += '</tbody></table>';
+
+    // Por componente
+    html += `<h2>Detalle por componente</h2><table class="tabla"><thead><tr><th class="num">N°</th><th>Componente</th><th>Valor acordado</th><th class="opc">Votos de los docentes (1→4)</th><th class="num opc">Votos</th></tr></thead><tbody>`;
+    areas.forEach(a => {
+      if (!D.area) html += `<tr class="grupo"><td colspan="5">${esc(a)}</td></tr>`;
+      filas.filter(f => f.area === a).forEach(f => {
+        const tot = f.cuenta ? f.cuenta.reduce((x, y) => x + y, 0) : 0;
+        const dist = f.cuenta && tot ? f.cuenta.map((c, i) => c ? `<i style="width:${c / tot * 100}%;background:${COL[i]}" title="${i + 1}: ${c}"></i>` : '').join('') : '';
+        html += `<tr><td class="num">${f.n}</td><td>${esc(f.nombre)}</td><td>${chip(f.valor)}</td><td class="opc"><div class="dist">${dist}</div></td><td class="num opc">${f.valor ? tot : ''}</td></tr>`;
+      });
+    });
+    html += '</tbody></table><p class="nota">Se actualiza solo cada 5 segundos. El promedio usa los valores acordados por cada equipo.</p>';
+    $('app').innerHTML = html;
+  }
+}
+</script>
+</body>
+</html>

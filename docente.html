@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoevaluación institucional · Docente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3f5;--card:#fff;--ink:#231a21;--mute:#6d6069;--line:#e6dde3;--brand:#8a1d63;
+  --n1:#f6d3e5;--n2:#e48bb9;--n3:#b8327c;--n4:#6b1a58;--ok:#1f7a4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 120px}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header b{flex:1;font-size:16px;line-height:1.2}
+header small{display:block;font-weight:400;opacity:.8;font-size:13px}
+.chip{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:6px 12px;font-size:14px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pantalla{display:none}.pantalla.on{display:block}
+h1{font-size:24px;line-height:1.2;margin:22px 0 8px;text-wrap:balance}
+.meta{color:var(--mute);font-size:14px;margin-top:18px}
+.meta span{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:0 4px 4px 0}
+.ayuda{color:var(--mute);font-size:15px;margin:0 0 14px}
+input[type=text]{width:100%;font:inherit;font-size:18px;padding:14px;border:2px solid var(--line);border-radius:12px;background:#fff}
+input:focus,button:focus-visible{outline:3px solid #e48bb9;outline-offset:2px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;background:var(--brand);color:#fff;min-height:56px}
+.btn:disabled{opacity:.45}
+.espera{text-align:center;padding:60px 10px;color:var(--mute)}
+.punto{width:14px;height:14px;border-radius:50%;background:var(--brand);margin:0 auto 18px;animation:lat 1.4s infinite}
+@keyframes lat{50%{transform:scale(1.6);opacity:.4}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><b id="hTit">Autoevaluación institucional<small id="inst"></small></b><button class="chip" id="chipNombre" hidden></button></header>
+
+<div class="wrap">
+
+<section class="pantalla on" id="pCarga"><div class="espera"><div class="punto"></div><p>Cargando…</p></div></section>
+
+<!-- 1. Nombre -->
+<section class="pantalla" id="pNombre">
+  <h1>Bienvenido(a)</h1>
+  <p class="ayuda">Escriba su nombre para que el coordinador pueda conciliar las calificaciones. Solo se pide una vez.</p>
+  <input type="text" id="inNombre" placeholder="Ej.: Luz Marina Cortés" autocomplete="name" maxlength="40">
+  <div style="height:14px"></div>
+  <button class="btn" id="btnNombre">Continuar</button>
+</section>
+
+<!-- 2. Espera -->
+<section class="pantalla" id="pEspera">
+  <div class="espera"><div class="punto"></div>
+    <h1 style="font-size:20px">Esperando al coordinador…</h1>
+    <p id="txtEspera">Cuando proyecte un componente, aparecerá aquí automáticamente. No cierre esta página.</p>
+  </div>
+</section>
+
+<!-- 3. Calificar -->
+<style>
+.nivel{background:var(--card);border:2px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:border-color .15s}
+.nivel.sel{border-color:var(--c)}
+.cab{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:12px 14px;text-align:left;min-height:64px}
+.num{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:700;background:var(--c);color:#fff}
+.nivel[data-n="1"] .num{color:#5a1240}
+.nom{flex:1;font-weight:700;font-size:17px;line-height:1.2}
+.nom small{display:block;font-weight:400;color:var(--mute);font-size:14px;margin-top:2px}
+.radio{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #c9bcc5}
+.sel .radio{border:8px solid var(--c)}
+.leer{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px dashed var(--line);background:#fbf8fa;color:var(--brand);font-weight:700;font-size:15px;padding:10px 14px;min-height:44px;text-align:left}
+.leer::after{content:"▾";margin-left:auto;transition:transform .2s}
+.abierto .leer::after{transform:rotate(180deg)}
+.desc{display:none;padding:4px 16px 16px;background:#fbf8fa;font-size:16px}
+.abierto .desc{display:block}
+.desc p{margin:0 0 10px}
+.desc .fuente{font-size:13px;color:var(--mute);margin:0}
+.desc .fuente a{color:var(--brand)}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6}
+.barra .in{max-width:560px;margin:0 auto}
+.estadoVoto{font-size:15px;text-align:center;margin:0 0 8px;color:var(--mute);min-height:22px}
+.estadoVoto.ok{color:var(--ok);font-weight:700}
+.cerrado{background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}
+.cerrado b{font-size:20px}
+.todos{background:none;border:0;color:var(--brand);text-decoration:underline;font-size:15px;padding:8px 0 16px;min-height:44px}
+</style>
+<section class="pantalla" id="pVotar">
+  <div class="meta" id="meta"></div>
+  <h1 id="titulo"></h1>
+  <p class="ayuda" id="ayuda">¿En qué nivel está la institución en este componente? Toque <b>“Leer qué dice la guía”</b> si tiene dudas, y luego elija.</p>
+  <div id="cerrado" class="cerrado" hidden></div>
+  <div id="niveles"></div>
+  <button class="todos" id="btnTodos">Abrir los 4 descriptores a la vez</button>
+</section>
+
+</div>
+
+<div class="barra" id="barra" hidden><div class="in">
+  <p class="estadoVoto" id="estadoVoto"></p>
+  <button class="btn" id="btnEnviar" disabled>Elija un nivel</button>
+</div></div>
+
+<script src="comun.js"></script>
+<script>
+api('inicio').then(DATOS => { if (verificarRol(DATOS, 'docente')) iniciar(DATOS); }).catch(e => pantallaError(e.message));
+function iniciar(DATOS) {
+const $ = id => document.getElementById(id);
+const COLORES = ['var(--n1)','var(--n2)','var(--n3)','var(--n4)'];
+const RESUMEN = [
+  'Desarrollo inicial, parcial o poco articulado; acciones aisladas.',
+  'Hay planeación y articulación de acciones hacia los propósitos institucionales.',
+  'Acciones articuladas, conocidas y apropiadas por la comunidad.',
+  'Procesos consolidados, con seguimiento, evaluación y fortalecimiento permanente.'
+];
+let id = guardado('ae_id');
+if (!id) { id = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); guardado('ae_id', id); }
+let nombre = guardado('ae_nombre') || '';
+let actual = null;      // n del componente activo
+let elegido = null;     // nivel marcado en pantalla
+let enviado = null;     // nivel ya registrado en el servidor
+let abierto = false;
+let enviando = false;
+
+$('inst').textContent = DATOS.institucion + ' · ' + DATOS.nombreArea;
+const POR_N = {}; DATOS.componentes.forEach((c, i) => { POR_N[c.n] = c; c.pos = i + 1; });
+
+function mostrar(p) {
+  ['pCarga','pNombre','pEspera','pVotar'].forEach(x => $(x).classList.toggle('on', x === p));
+  $('barra').hidden = p !== 'pVotar' || !abierto;
+}
+
+function pintarNombre() {
+  $('chipNombre').hidden = !nombre;
+  $('chipNombre').textContent = nombre ? '✎ ' + nombre : '';
+}
+$('chipNombre').onclick = () => { $('inNombre').value = nombre; mostrar('pNombre'); $('inNombre').focus(); };
+$('btnNombre').onclick = () => {
+  const v = $('inNombre').value.trim();
+  if (!v) { $('inNombre').focus(); return; }
+  nombre = v; guardado('ae_nombre', v); pintarNombre();
+  mostrar(actual ? 'pVotar' : 'pEspera'); consultar();
+};
+$('inNombre').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnNombre').click(); });
+
+
+function pintarComponente(c) {
+  $('meta').innerHTML = `<span>Componente ${c.n} · ${c.pos} de ${DATOS.componentes.length}</span><span>${esc(c.proceso)}</span>`;
+  $('titulo').textContent = c.nombre;
+  $('niveles').innerHTML = DATOS.niveles.map((nom, i) => `
+    <div class="nivel" data-n="${i + 1}" style="--c:${COLORES[i]}">
+      <button class="cab" data-elegir="${i + 1}" aria-label="Elegir nivel ${i + 1}, ${esc(nom)}">
+        <span class="num">${i + 1}</span>
+        <span class="nom">${esc(nom)}<small>${RESUMEN[i]}</small></span>
+        <span class="radio" aria-hidden="true"></span>
+      </button>
+      <button class="leer" data-leer="${i + 1}">Leer qué dice la guía</button>
+      <div class="desc"><p>${esc(c.d[i])}</p><p class="fuente">Guía 34, Anexo 1, pág. ${c.pag}</p></div>
+    </div>`).join('');
+}
+
+$('niveles').addEventListener('click', e => {
+  const leer = e.target.closest('[data-leer]');
+  if (leer) { leer.parentElement.classList.toggle('abierto'); return; }
+  const el = e.target.closest('[data-elegir]');
+  if (el && abierto) { elegido = Number(el.dataset.elegir); pintarSeleccion(); }
+});
+$('btnTodos').onclick = () => {
+  const todos = document.querySelectorAll('.nivel');
+  const abrir = [...todos].some(n => !n.classList.contains('abierto'));
+  todos.forEach(n => n.classList.toggle('abierto', abrir));
+  $('btnTodos').textContent = abrir ? 'Cerrar los descriptores' : 'Abrir los 4 descriptores a la vez';
+};
+
+function pintarSeleccion() {
+  document.querySelectorAll('.nivel').forEach(n => n.classList.toggle('sel', Number(n.dataset.n) === elegido));
+  const b = $('btnEnviar'), ev = $('estadoVoto');
+  if (enviando) { b.disabled = true; b.textContent = 'Enviando…'; return; }
+  if (!elegido) { b.disabled = true; b.textContent = 'Elija un nivel'; }
+  else if (elegido === enviado) { b.disabled = true; b.textContent = 'Calificación enviada ✓'; }
+  else { b.disabled = false; b.textContent = (enviado ? 'Cambiar a ' : 'Enviar: ') + elegido + ' · ' + DATOS.niveles[elegido - 1]; }
+  ev.className = 'estadoVoto' + (enviado ? ' ok' : '');
+  ev.textContent = enviado ? `Usted calificó ${enviado} · ${DATOS.niveles[enviado - 1]}. Puede cambiarla mientras esté abierta.` : '';
+}
+
+$('btnEnviar').onclick = () => {
+  if (!elegido || enviando) return;
+  enviando = true; pintarSeleccion();
+  const valor = elegido;
+  api('votar', { id, nombre, n: actual, valor })
+    .then(r => {
+      enviando = false;
+      if (r.ok) { enviado = r.valor; if (navigator.vibrate) navigator.vibrate(30); }
+      else $('estadoVoto').textContent = r.motivo;
+      pintarSeleccion(); if (!r.ok) consultar();
+    })
+    .catch(() => {
+      enviando = false; pintarSeleccion();
+      $('estadoVoto').className = 'estadoVoto';
+      $('estadoVoto').textContent = 'No se pudo enviar (¿sin señal?). Toque de nuevo.';
+    });
+};
+
+function aplicar(r) {
+  if (!nombre || $('pNombre').classList.contains('on')) { if (!nombre) mostrar('pNombre'); return; }
+  if (!r.activo) { actual = null; mostrar('pEspera'); return; }
+  if (r.activo !== actual) {
+    actual = r.activo; elegido = r.miVoto; enviado = r.miVoto;
+    pintarComponente(POR_N[actual]);
+    window.scrollTo(0, 0);
+  } else if (!enviando) {
+    enviado = r.miVoto;
+  }
+  abierto = r.abierto;
+  const cer = $('cerrado');
+  if (!abierto) {
+    cer.hidden = false;
+    cer.innerHTML = r.acordado
+      ? `Valor acordado por el equipo<br><b>${r.acordado} · ${esc(DATOS.niveles[r.acordado - 1])}</b>`
+      : 'La votación está cerrada. El coordinador está conciliando las calificaciones.';
+  } else cer.hidden = true;
+  $('ayuda').hidden = !abierto;
+  mostrar('pVotar');
+  pintarSeleccion();
+}
+
+let consultando = false;
+function consultar() {
+  if (consultando) return;
+  consultando = true;
+  api('estado', { id })
+    .then(r => { consultando = false; aplicar(r); })
+    .catch(() => { consultando = false; });
+}
+
+pintarNombre();
+mostrar(nombre ? 'pEspera' : 'pNombre');
+consultar();
+setInterval(() => { if (!document.hidden) consultar(); }, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) consultar(); });
+}
+</script>
+</body>
+</html>
