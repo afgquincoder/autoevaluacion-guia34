@@ -26,6 +26,20 @@ h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
 </head>
 <body>
 <div class="top"><h1 id="tit">Resultados de la autoevaluación<small id="sub"></small></h1><span class="vivo" id="hora">En vivo</span></div>
+<style>
+.barra{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bt{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:10px 16px;min-height:44px;font:inherit;font-size:15px;cursor:pointer}
+.bt.pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.bt:disabled{opacity:.5;cursor:default}
+.bt:focus-visible{outline:3px solid var(--n2);outline-offset:2px}
+.barra small{color:var(--mute);font-size:13px}
+@media print{.top{background:#fff;color:var(--ink);border-bottom:2px solid var(--brand)}.vivo,.barra{display:none}.wrap{padding-top:8px}.area,.kpi,.tabla{break-inside:avoid}body{background:#fff}}
+</style>
+<div class="barra">
+  <button class="bt pri" id="btnExcel" disabled>⬇ Descargar Excel</button>
+  <button class="bt" id="btnPdf" disabled>🖨 Imprimir o guardar PDF</button>
+  <small id="expNota">El archivo incluye lo acordado hasta este momento.</small>
+</div>
 <div class="wrap" id="app"><div class="carga">Cargando resultados…</div></div>
 
 <style>
@@ -69,13 +83,14 @@ h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
 @media(max-width:700px){.tabla .opc{display:none}.tabla{font-size:14px}.tabla td,.tabla th{padding:8px}}
 </style>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="comun.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
   const COL = ['var(--n1)', 'var(--n2)', 'var(--n3)', 'var(--n4)'];
   const ACOL = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'var(--a4)'];
-  let D = null, POR_N = {};
+  let D = null, POR_N = {}, ultimo = null;
 
   const prom = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
   const nivelDe = p => p == null ? null : Math.min(4, Math.max(1, Math.round(p)));
@@ -100,6 +115,7 @@ h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
   }
 
   function pintar(r) {
+    ultimo = r; $('btnExcel').disabled = false; $('btnPdf').disabled = false;
     const filas = r.filas.map(f => Object.assign({}, f, POR_N[f.n]));
     const areas = [...new Set(filas.map(f => f.area))];
     const vals = filas.filter(f => f.valor).map(f => f.valor);
@@ -151,6 +167,72 @@ h2{font-size:22px;margin:28px 0 12px;line-height:1.2}
     html += '</tbody></table><p class="nota">Se actualiza solo cada 5 segundos. El promedio usa los valores acordados por cada equipo.</p>';
     $('app').innerHTML = html;
   }
+
+  /* ---------- exportar ---------- */
+  function calcular(r) {
+    const filas = r.filas.map(f => Object.assign({}, f, POR_N[f.n]));
+    const p = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length * 100) / 100 : '';
+    const niv = x => x === '' ? '' : D.niveles[Math.min(4, Math.max(1, Math.round(x))) - 1];
+    const comp = filas.map(f => {
+      const tot = f.cuenta ? f.cuenta.reduce((a, b) => a + b, 0) : 0;
+      const sumas = f.cuenta ? f.cuenta.reduce((a, c, i) => a + c * (i + 1), 0) : 0;
+      return {
+        'N°': f.n, 'Gestión': f.area, 'Proceso': f.proceso, 'Componente': f.nombre,
+        'Valor acordado': f.valor || '', 'Nivel acordado': f.valor ? D.niveles[f.valor - 1] : 'Pendiente',
+        'Votos 1': f.cuenta ? f.cuenta[0] : '', 'Votos 2': f.cuenta ? f.cuenta[1] : '',
+        'Votos 3': f.cuenta ? f.cuenta[2] : '', 'Votos 4': f.cuenta ? f.cuenta[3] : '',
+        'Total votos': f.valor ? tot : '', 'Promedio docentes': tot ? Math.round(sumas / tot * 100) / 100 : ''
+      };
+    });
+    const procesos = [...new Set(filas.map(f => f.proceso))].map(pr => {
+      const fp = filas.filter(f => f.proceso === pr), v = fp.filter(f => f.valor).map(f => f.valor), pp = p(v);
+      return { 'Gestión': fp[0].area, 'Proceso': pr, 'Componentes acordados': v.length, 'Total componentes': fp.length, 'Valoración promedio': pp, 'Nivel': pp === '' ? 'Pendiente' : niv(pp) };
+    });
+    const areas = [...new Set(filas.map(f => f.area))].map(a => {
+      const fa = filas.filter(f => f.area === a), v = fa.filter(f => f.valor).map(f => f.valor), pa = p(v);
+      return { 'Gestión': a, 'Componentes acordados': v.length, 'Total componentes': fa.length, 'Valoración promedio': pa, 'Nivel': pa === '' ? 'Pendiente' : niv(pa) };
+    });
+    const vals = filas.filter(f => f.valor).map(f => f.valor), pg = p(vals);
+    return { comp, procesos, areas, vals, pg, niv };
+  }
+
+  function hoja(filasObj, anchos) {
+    const ws = XLSX.utils.json_to_sheet(filasObj);
+    if (anchos) ws['!cols'] = anchos.map(w => ({ wch: w }));
+    return ws;
+  }
+
+  $('btnExcel').onclick = () => {
+    if (!ultimo) return;
+    if (!window.XLSX) { $('expNota').textContent = 'No se pudo cargar el generador de Excel. Revise la conexión y recargue la página.'; return; }
+    const c = calcular(ultimo);
+    const ahora = new Date();
+    const fecha = ahora.toLocaleString('es-CO');
+    const alcance = D.area ? D.nombreArea : 'Todas las gestiones';
+    const resumen = [
+      ['Autoevaluación institucional · Guía 34'],
+      [D.institucion],
+      ['Alcance', alcance],
+      ['Fecha de exportación', fecha],
+      [],
+      ['Componentes acordados', c.vals.length + ' de ' + ultimo.filas.length],
+      ['Valoración promedio (1 a 4)', c.pg],
+      ['Nivel promedio', c.pg === '' ? 'Pendiente' : c.niv(c.pg)],
+      [],
+      ['Componentes por nivel acordado', 'Cantidad']
+    ].concat(D.niveles.map((n, i) => [(i + 1) + ' · ' + n, c.vals.filter(v => v === i + 1).length]));
+    const wb = XLSX.utils.book_new();
+    const wsR = XLSX.utils.aoa_to_sheet(resumen); wsR['!cols'] = [{ wch: 34 }, { wch: 40 }];
+    XLSX.utils.book_append_sheet(wb, wsR, 'Resumen');
+    XLSX.utils.book_append_sheet(wb, hoja(c.areas, [36, 22, 18, 20, 24]), 'Por gestión');
+    XLSX.utils.book_append_sheet(wb, hoja(c.procesos, [36, 58, 22, 18, 20, 24]), 'Por proceso');
+    XLSX.utils.book_append_sheet(wb, hoja(c.comp, [5, 36, 44, 70, 15, 24, 9, 9, 9, 9, 12, 18]), 'Por componente');
+    const nombre = 'Autoevaluacion Guia34 - ' + (D.area ? D.nombreArea : 'Consolidado general') + ' - ' +
+      ahora.getFullYear() + '-' + String(ahora.getMonth() + 1).padStart(2, '0') + '-' + String(ahora.getDate()).padStart(2, '0') + '.xlsx';
+    XLSX.writeFile(wb, nombre.normalize('NFD').replace(/[̀-ͯ]/g, ''));
+    $('expNota').textContent = 'Descargado: ' + fecha + '.';
+  };
+  $('btnPdf').onclick = () => window.print();
 }
 </script>
 </body>
